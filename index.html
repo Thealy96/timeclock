@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Time Clock</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 18px; line-height: 1.35; color: #1d1d1f; background: #f3f2ef;
+    -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+  }
+  header { background: var(--brand, #8b191b); color: #fff; padding: 14px 16px 12px; }
+  .brandrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { min-width: 0; }
+  .brand img { display: block; max-height: 40px; max-width: 200px; background: #fff; border-radius: 4px; padding: 3px 6px; }
+  .company { font-size: 22px; font-weight: 800; letter-spacing: 0.3px; }
+  .division { font-size: 13px; opacity: 0.9; }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,0.7); border-radius: 8px; overflow: hidden; flex: none; }
+  .lang button { background: transparent; color: #fff; border: 0; font-size: 15px; font-weight: 700; padding: 8px 12px; min-width: 46px; }
+  .lang button.on { background: #fff; color: var(--brand, #8b191b); }
+  .job { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.35); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 14px 28px; }
+  h1 { font-size: 22px; margin: 4px 0 12px; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  .btn {
+    display: block; width: 100%; min-height: 60px; margin: 0 0 12px; padding: 14px 16px;
+    font-size: 20px; font-weight: 700; text-align: center; color: #fff; background: #3a3a3c;
+    border: 0; border-radius: 12px; cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.45; }
+  .btn.go { background: #1a7f37; }
+  .btn.stop { background: #b42318; }
+  .btn.lunch { background: #b45309; }
+  .btn.brandbtn { background: var(--brand, #8b191b); }
+  .btn.plain { background: #fff; color: #1d1d1f; border: 2px solid #c7c7cc; font-weight: 600; }
+  .btn.big { min-height: 84px; font-size: 26px; }
+  .names { list-style: none; margin: 0; padding: 0; }
+  .names li { margin: 0 0 8px; }
+  .names button {
+    display: block; width: 100%; min-height: 56px; padding: 12px 14px; font-size: 19px; font-weight: 600;
+    text-align: left; background: #fff; color: #1d1d1f; border: 1px solid #d1d1d6; border-radius: 10px; cursor: pointer;
+  }
+  input.field {
+    display: block; width: 100%; height: 60px; margin: 0 0 12px; padding: 0 14px; font-size: 22px;
+    border: 2px solid #c7c7cc; border-radius: 12px; background: #fff; color: #1d1d1f;
+  }
+  input.pin { text-align: center; letter-spacing: 10px; font-size: 30px; }
+  input.field:focus { outline: none; border-color: var(--brand, #8b191b); }
+  .who { font-size: 22px; font-weight: 800; margin: 2px 0 12px; overflow-wrap: anywhere; }
+  .card { background: #fff; border: 1px solid #d1d1d6; border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; }
+  .card .label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b6b70; }
+  .card .value { font-size: 21px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+  .card.in { border-left: 8px solid #1a7f37; }
+  .card.out { border-left: 8px solid #8e8e93; }
+  .card.lunch { border-left: 8px solid #b45309; }
+  .msg { display: none; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; font-weight: 600; background: #fde8e6; color: #8a1c13; border: 1px solid #f3b6b0; }
+  .msg.on { display: block; }
+  .wait { display: none; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #e9eef7; color: #1f3b6b; font-weight: 600; }
+  .wait.on { display: block; }
+  .done { text-align: center; border-radius: 16px; padding: 26px 16px; color: #fff; margin: 0 0 14px; }
+  .done.go { background: #1a7f37; }
+  .done.stop { background: #b42318; }
+  .done.lunch { background: #b45309; }
+  .done .what { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .done .time { font-size: 44px; font-weight: 800; margin: 8px 0 6px; }
+  .done .sub { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+  .note { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fff4d6; color: #6b4a00; border: 1px solid #ecd28a; font-weight: 600; }
+  footer { text-align: center; color: #8e8e93; font-size: 12px; padding: 0 0 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brandrow">
+    <div class="brand">
+      <img id="logo" alt="" style="display:none">
+      <div id="company" class="company"></div>
+      <div id="division" class="division"></div>
+    </div>
+    <div class="lang">
+      <button type="button" id="lang-en">EN</button>
+      <button type="button" id="lang-es">ES</button>
+    </div>
+  </div>
+  <div id="job" class="job"></div>
+</header>
+
+<main>
+  <div id="msg" class="msg" role="alert"></div>
+  <div id="wait" class="wait"></div>
+
+  <section id="s-pick" class="screen">
+    <div id="again"></div>
+    <h1 data-t="pick"></h1>
+    <input id="search" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="display:none">
+    <ul id="names" class="names"></ul>
+  </section>
+
+  <section id="s-pin" class="screen">
+    <div id="pin-who" class="who"></div>
+    <h1 data-t="pin"></h1>
+    <input id="pin" class="field pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+    <button type="button" id="pin-go" class="btn brandbtn" data-t="cont"></button>
+    <button type="button" id="pin-back" class="btn plain" data-t="back"></button>
+  </section>
+
+  <section id="s-act" class="screen">
+    <div id="act-who" class="who"></div>
+    <div id="act-card" class="card">
+      <div class="label" data-t="status"></div>
+      <div id="act-state" class="value"></div>
+    </div>
+    <div id="act-buttons"></div>
+    <button type="button" id="act-back" class="btn plain" data-t="notme"></button>
+  </section>
+
+  <section id="s-done" class="screen">
+    <div id="done-box" class="done">
+      <div id="done-what" class="what"></div>
+      <div id="done-time" class="time"></div>
+      <div id="done-name" class="sub"></div>
+      <div id="done-job" class="sub"></div>
+    </div>
+    <div id="done-notes"></div>
+    <button type="button" id="done-go" class="btn plain" data-t="finish"></button>
+  </section>
+</main>
+
+<footer id="foot"></footer>
+
+<script>var BOOT = /*__BOOT__*/null; var API_URL = "https://script.google.com/macros/s/AKfycbxJgHGaijPwR6mJk1cwDZIjx8n3V8v7hsE6hRzZys01vqjh5SP2DRClxBnBjmPPrAqP/exec";</script>
+<script>
+(function () {
+  'use strict';
+  var B = BOOT || { company: '', division: '', job: { code: '', name: '' }, employees: [] };
+
+  var TEXT = {
+    en: {
+      pick: 'Tap your name',
+      search: 'Search name',
+      again: 'Continue as {name}',
+      pin: 'Enter your PIN',
+      cont: 'Continue',
+      back: 'Back',
+      notme: 'Not me',
+      status: 'Status',
+      finish: 'Done',
+      stOut: 'Clocked out',
+      stIn: 'Clocked in since {time}',
+      stInOther: 'Clocked in at {job} since {time}',
+      stLunch: 'At lunch since {time}',
+      stLunchOther: 'At lunch ({job}) since {time}',
+      bIn: 'Clock In',
+      bOut: 'Clock Out',
+      bOutOther: 'Clock out of {job}',
+      bLunch: 'Start Lunch',
+      bLunchEnd: 'End Lunch',
+      bSwitch: 'Switch to this job',
+      dIN: 'Clocked In',
+      dOUT: 'Clocked Out',
+      dLUNCH_START: 'Lunch Started',
+      dLUNCH_END: 'Lunch Ended',
+      dSWITCH: 'Switched Jobs',
+      locating: 'Getting your location...',
+      saving: 'Saving...',
+      checking: 'Checking...',
+      loading: 'Loading...',
+      retry: 'Try again',
+      wNO_LOC: 'Saved, but your location was not captured.',
+      wOFF_SITE: 'Saved. Your phone shows you away from the job site.',
+      eBAD_LINK: 'This QR code is not active. See your supervisor.',
+      eNO_EMP: 'Your name is not active on this job. See your supervisor.',
+      eNO_PIN_SET: 'There is no PIN on file for you. See your supervisor.',
+      eBAD_PIN: 'Wrong PIN. Try again.',
+      eLOCKED: 'Too many wrong tries. Wait 10 minutes or see your supervisor.',
+      eTOO_SOON: 'You just punched. Wait {n} min before punching again.',
+      eBAD_ACTION: 'Your status changed. Check it below and try again.',
+      eNEED_LOCATION: 'Location is required. Turn on location for your browser and try again.',
+      eBUSY: 'The clock is busy. Try again in a few seconds.',
+      eERROR: 'Something went wrong. Try again, or see your supervisor.',
+      eNET: 'Could not reach the time clock. Check your signal and try again.',
+      ePIN_EMPTY: 'Enter your PIN.'
+    },
+    es: {
+      pick: 'Toque su nombre',
+      search: 'Buscar nombre',
+      again: 'Continuar como {name}',
+      pin: 'Ingrese su PIN',
+      cont: 'Continuar',
+      back: 'Atr\u00e1s',
+      notme: 'No soy yo',
+      status: 'Estado',
+      finish: 'Listo',
+      stOut: 'Sin entrada marcada',
+      stIn: 'Entrada marcada desde las {time}',
+      stInOther: 'Entrada marcada en {job} desde las {time}',
+      stLunch: 'En almuerzo desde las {time}',
+      stLunchOther: 'En almuerzo ({job}) desde las {time}',
+      bIn: 'Marcar entrada',
+      bOut: 'Marcar salida',
+      bOutOther: 'Marcar salida de {job}',
+      bLunch: 'Iniciar almuerzo',
+      bLunchEnd: 'Terminar almuerzo',
+      bSwitch: 'Cambiar a este trabajo',
+      dIN: 'Entrada marcada',
+      dOUT: 'Salida marcada',
+      dLUNCH_START: 'Almuerzo iniciado',
+      dLUNCH_END: 'Almuerzo terminado',
+      dSWITCH: 'Cambio de trabajo',
+      locating: 'Obteniendo su ubicaci\u00f3n...',
+      saving: 'Guardando...',
+      checking: 'Revisando...',
+      loading: 'Cargando...',
+      retry: 'Intentar de nuevo',
+      wNO_LOC: 'Guardado, pero no se captur\u00f3 su ubicaci\u00f3n.',
+      wOFF_SITE: 'Guardado. Su tel\u00e9fono indica que est\u00e1 lejos del sitio de trabajo.',
+      eBAD_LINK: 'Este c\u00f3digo QR no est\u00e1 activo. Hable con su supervisor.',
+      eNO_EMP: 'Su nombre no est\u00e1 activo en este trabajo. Hable con su supervisor.',
+      eNO_PIN_SET: 'No tiene un PIN registrado. Hable con su supervisor.',
+      eBAD_PIN: 'PIN incorrecto. Intente de nuevo.',
+      eLOCKED: 'Demasiados intentos. Espere 10 minutos o hable con su supervisor.',
+      eTOO_SOON: 'Acaba de marcar. Espere {n} min antes de marcar otra vez.',
+      eBAD_ACTION: 'Su estado cambi\u00f3. Rev\u00edselo abajo e intente de nuevo.',
+      eNEED_LOCATION: 'Se requiere su ubicaci\u00f3n. Active la ubicaci\u00f3n en su navegador e intente de nuevo.',
+      eBUSY: 'El reloj est\u00e1 ocupado. Intente de nuevo en unos segundos.',
+      eERROR: 'Algo sali\u00f3 mal. Intente de nuevo o hable con su supervisor.',
+      eNET: 'No se pudo conectar con el reloj. Revise su se\u00f1al e intente de nuevo.',
+      ePIN_EMPTY: 'Ingrese su PIN.'
+    }
+  };
+
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  var lang = store.get('ca_lang');
+  if (lang !== 'en' && lang !== 'es') {
+    lang = String(navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
+  }
+
+  function t(key, vars) {
+    var s = (TEXT[lang] && TEXT[lang][key]) || TEXT.en[key] || key;
+    if (vars) for (var k in vars) s = s.split('{' + k + '}').join(vars[k]);
+    return s;
+  }
+
+  // A tag for this phone, so the office can see when one phone punches for several people.
+  var device = store.get('ca_device');
+  if (!device) {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', tag = '';
+    for (var c = 0; c < 6; c++) tag += chars.charAt(Math.floor(Math.random() * chars.length));
+    device = 'D-' + tag;
+    store.set('ca_device', device);
+    if (store.get('ca_device') !== device) device = 'D-NOSTORE';
+  }
+
+  var cur = { emp: null, pin: '', status: null, busy: false };
+  var fix = { at: 0, lat: null, lng: null, acc: null, err: '' };
+  var doneTimer = null;
+
+  function show(id) {
+    var list = document.querySelectorAll('.screen');
+    for (var i = 0; i < list.length; i++) list[i].className = 'screen' + (list[i].id === id ? ' on' : '');
+    window.scrollTo(0, 0);
+  }
+  function msg(text) {
+    var m = $('msg');
+    m.textContent = text || '';
+    m.className = 'msg' + (text ? ' on' : '');
+  }
+  function wait(text) {
+    var w = $('wait');
+    w.textContent = text || '';
+    w.className = 'wait' + (text ? ' on' : '');
+  }
+  function setBusy(on, text) {
+    cur.busy = on;
+    var list = document.querySelectorAll('main button, main input');
+    for (var i = 0; i < list.length; i++) list[i].disabled = on;
+    wait(on ? text : '');
+  }
+  function errText(res) {
+    var code = (res && res.code) || 'ERROR';
+    var key = 'e' + code;
+    return t(TEXT.en[key] ? key : 'eERROR', { n: (res && res.wait) || 1 });
+  }
+
+  // When Google serves this page it talks to the script through google.script.run.
+  // When the page is hosted on another site it sends plain web requests, with no Google
+  // cookies, so the phone's signed-in Google accounts never come into it.
+  var hosted = !(window.google && window.google.script && window.google.script.run);
+
+  function send(method, url, body, okFn, failFn) {
+    var x = new XMLHttpRequest(), finished = false;
+    function fail() { if (!finished) { finished = true; failFn(); } }
+    x.open(method, url, true);
+    x.timeout = 30000;
+    if (body !== null) x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    x.onload = function () {
+      if (finished) return;
+      var res = null;
+      try { res = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && res && typeof res === 'object') { finished = true; okFn(res); } else fail();
+    };
+    x.onerror = fail; x.ontimeout = fail; x.onabort = fail;
+    x.send(body);
+  }
+
+  function call(fn, arg, text, ok) {
+    msg('');
+    setBusy(true, text);
+    var done = false;
+    function finish(run) { if (done) return; done = true; setBusy(false); run(); }
+    function good(res) { finish(function () { ok(res || { ok: false, code: 'ERROR' }); }); }
+    function bad() { finish(function () { msg(t('eNET')); }); }
+    try {
+      if (hosted) send('POST', API_URL, JSON.stringify({ fn: fn, req: arg }), good, bad);
+      else google.script.run.withSuccessHandler(good).withFailureHandler(bad)[fn](arg);
+    } catch (e) {
+      bad();
+    }
+  }
+
+  /* ----- location ----- */
+  function getFix(cb) {
+    if (B.location === 'OFF') { cb(); return; }
+    if (fix.lat !== null && Date.now() - fix.at < 120000) { cb(); return; }
+    if (!navigator.geolocation) { fix.err = 'unsupported'; cb(); return; }
+    var answered = false;
+    function reply() { if (!answered) { answered = true; cb(); } }
+    var timer = setTimeout(function () { if (fix.lat === null) fix.err = 'timeout'; reply(); }, 15000);
+    try {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        clearTimeout(timer);
+        fix.at = Date.now();
+        fix.lat = pos.coords.latitude; fix.lng = pos.coords.longitude; fix.acc = pos.coords.accuracy;
+        fix.err = '';
+        reply();
+      }, function (err) {
+        clearTimeout(timer);
+        fix.lat = null; fix.lng = null; fix.acc = null;
+        fix.err = err && err.code === 1 ? 'denied' : (err && err.code === 3 ? 'timeout' : 'unavailable');
+        reply();
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    } catch (e) {
+      clearTimeout(timer);
+      fix.err = 'unsupported';
+      reply();
+    }
+  }
+
+  /* ----- screens ----- */
+  function paintStatic() {
+    var list = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < list.length; i++) list[i].textContent = t(list[i].getAttribute('data-t'));
+    $('search').placeholder = t('search');
+    $('lang-en').className = lang === 'en' ? 'on' : '';
+    $('lang-es').className = lang === 'es' ? 'on' : '';
+    document.documentElement.lang = lang;
+    paintNames();
+    if (cur.status) paintActions();
+  }
+
+  function paintNames() {
+    var q = $('search').value.toLowerCase().replace(/\s+/g, ' ').trim();
+    var ul = $('names');
+    ul.innerHTML = '';
+    for (var i = 0; i < B.employees.length; i++) {
+      var e = B.employees[i];
+      if (q && e.name.toLowerCase().indexOf(q) < 0) continue;
+      var li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e.name;
+      b.onclick = pickHandler(e);
+      li.appendChild(b);
+      ul.appendChild(li);
+    }
+    var box = $('again');
+    box.innerHTML = '';
+    var saved = store.get('ca_emp'), mine = null;
+    for (var j = 0; j < B.employees.length; j++) if (B.employees[j].id === saved) mine = B.employees[j];
+    if (mine) {
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn brandbtn';
+      again.textContent = t('again', { name: mine.name });
+      again.onclick = pickHandler(mine);
+      box.appendChild(again);
+    }
+  }
+  function pickHandler(e) { return function () { pick(e); }; }
+
+  function pick(e) {
+    cur.emp = e; cur.pin = ''; cur.status = null;
+    msg('');
+    if (B.requirePin) {
+      $('pin-who').textContent = e.name;
+      $('pin').value = '';
+      show('s-pin');
+      try { $('pin').focus(); } catch (x) {}
+    } else {
+      loadStatus();
+    }
+  }
+
+  function loadStatus() {
+    call('getStatus', { job: B.job.code, k: B.k, empId: cur.emp.id, pin: cur.pin }, t('checking'), function (res) {
+      if (!res.ok) {
+        msg(errText(res));
+        if (res.code === 'BAD_PIN' || res.code === 'LOCKED' || res.code === 'NO_PIN_SET') { $('pin').value = ''; }
+        if (res.code === 'NO_EMP' || res.code === 'BAD_LINK') home();
+        return;
+      }
+      store.set('ca_emp', cur.emp.id);
+      cur.status = res.status;
+      $('act-who').textContent = res.name || cur.emp.name;
+      paintActions();
+      show('s-act');
+      getFix(function () {}); // ask for location early so it is ready when a button is tapped
+    });
+  }
+
+  function addButton(box, label, cls, action) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn big ' + cls;
+    b.textContent = label;
+    b.onclick = function () { doPunch(action); };
+    box.appendChild(b);
+  }
+
+  function paintActions() {
+    var s = cur.status, box = $('act-buttons'), card = $('act-card'), text;
+    box.innerHTML = '';
+    if (s.state === 'IN') {
+      card.className = 'card in';
+      text = s.here ? t('stIn', { time: s.since }) : t('stInOther', { job: s.jobName, time: s.since });
+      if (s.here) {
+        if (B.lunchButtons) addButton(box, t('bLunch'), 'lunch', 'LUNCH_START');
+        addButton(box, t('bOut'), 'stop', 'OUT');
+      } else {
+        addButton(box, t('bSwitch'), 'go', 'SWITCH');
+        addButton(box, t('bOutOther', { job: s.jobName }), 'stop', 'OUT');
+      }
+    } else if (s.state === 'LUNCH') {
+      card.className = 'card lunch';
+      text = s.here ? t('stLunch', { time: s.since }) : t('stLunchOther', { job: s.jobName, time: s.since });
+      addButton(box, t('bLunchEnd'), 'go', 'LUNCH_END');
+      addButton(box, s.here ? t('bOut') : t('bOutOther', { job: s.jobName }), 'stop', 'OUT');
+    } else {
+      card.className = 'card out';
+      text = t('stOut');
+      addButton(box, t('bIn'), 'go', 'IN');
+    }
+    $('act-state').textContent = text;
+  }
+
+  function doPunch(action) {
+    if (cur.busy) return;
+    msg('');
+    setBusy(true, B.location === 'OFF' ? t('saving') : t('locating'));
+    getFix(function () {
+      setBusy(false);
+      if (B.location === 'REQUIRE' && fix.lat === null) { msg(t('eNEED_LOCATION')); return; }
+      var req = { job: B.job.code, k: B.k, empId: cur.emp.id, pin: cur.pin, action: action, device: device };
+      if (B.location !== 'OFF') {
+        if (fix.lat !== null) { req.lat = fix.lat; req.lng = fix.lng; req.acc = fix.acc; }
+        else req.locErr = fix.err || 'unavailable';
+      }
+      call('punch', req, t('saving'), function (res) {
+        if (!res.ok) {
+          msg(errText(res));
+          if (res.code === 'BAD_ACTION' && res.status) { cur.status = res.status; paintActions(); }
+          if (res.code === 'BAD_PIN' || res.code === 'LOCKED' || res.code === 'NO_PIN_SET') { $('pin').value = ''; show('s-pin'); }
+          if (res.code === 'NO_EMP' || res.code === 'BAD_LINK') home();
+          return;
+        }
+        showDone(res);
+      });
+    });
+  }
+
+  function showDone(res) {
+    var kind = (res.did === 'OUT') ? 'stop' : ((res.did === 'LUNCH_START') ? 'lunch' : 'go');
+    $('done-box').className = 'done ' + kind;
+    $('done-box').setAttribute('data-did', res.did);
+    $('done-what').textContent = t('d' + res.did);
+    $('done-time').textContent = res.time || '';
+    $('done-name').textContent = res.name || '';
+    $('done-job').textContent = res.jobName || '';
+    var notes = $('done-notes');
+    notes.innerHTML = '';
+    var warn = res.warn || [];
+    for (var i = 0; i < warn.length; i++) {
+      if (!TEXT.en['w' + warn[i]]) continue;
+      var n = document.createElement('div');
+      n.className = 'note';
+      n.textContent = t('w' + warn[i]);
+      notes.appendChild(n);
+    }
+    show('s-done');
+    if (doneTimer) clearTimeout(doneTimer);
+    doneTimer = setTimeout(home, 30000);
+  }
+
+  function home() {
+    if (doneTimer) { clearTimeout(doneTimer); doneTimer = null; }
+    cur.emp = null; cur.pin = ''; cur.status = null;
+    $('pin').value = '';
+    $('search').value = '';
+    paintNames();
+    show('s-pick');
+  }
+
+  /* ----- start ----- */
+  function start() {
+    document.title = (B.company ? B.company + ' ' : '') + 'Time Clock';
+    document.documentElement.style.setProperty('--brand', B.color || '#8b191b');
+    $('company').textContent = B.company || '';
+    $('division').textContent = B.division || '';
+    $('job').textContent = (B.job && B.job.name) || '';
+    $('foot').textContent = 'v' + (B.version || '') + '  \u00b7  ' + device;
+    if (B.logo) {
+      var img = $('logo');
+      img.onload = function () { img.style.display = 'block'; $('company').style.display = 'none'; };
+      img.onerror = function () { img.style.display = 'none'; $('company').style.display = ''; };
+      img.src = B.logo;
+    }
+    if (B.employees.length > 12) $('search').style.display = 'block';
+
+    $('lang-en').onclick = function () { lang = 'en'; store.set('ca_lang', lang); paintStatic(); };
+    $('lang-es').onclick = function () { lang = 'es'; store.set('ca_lang', lang); paintStatic(); };
+    $('search').oninput = paintNames;
+    $('pin-go').onclick = function () {
+      cur.pin = $('pin').value.replace(/\s+/g, '');
+      if (!cur.pin) { msg(t('ePIN_EMPTY')); return; }
+      loadStatus();
+    };
+    $('pin').onkeydown = function (ev) { if (ev.key === 'Enter' || ev.keyCode === 13) $('pin-go').onclick(); };
+    $('pin-back').onclick = home;
+    $('act-back').onclick = function () { store.del('ca_emp'); home(); };
+    $('done-go').onclick = home;
+
+    paintStatic();
+    show('s-pick');
+  }
+
+  function param(name) {
+    var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search || '');
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; }
+  }
+
+  function loadBoot() {
+    msg('');
+    wait(t('loading'));
+    var url = API_URL + '?api=boot&job=' + encodeURIComponent(param('job')) + '&k=' + encodeURIComponent(param('k'));
+    send('GET', url, null, function (res) {
+      wait('');
+      if (res.ok && res.boot) { B = res.boot; start(); return; }
+      msg(t('eBAD_LINK'));
+    }, function () {
+      wait('');
+      msg(t('eNET'));
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn brandbtn';
+      again.id = 'retry';
+      again.textContent = t('retry');
+      again.onclick = function () { again.parentNode.removeChild(again); loadBoot(); };
+      $('msg').parentNode.insertBefore(again, $('msg').nextSibling);
+    });
+  }
+
+  if (hosted) loadBoot(); else start();
+})();
+</script>
+</body>
+</html>
