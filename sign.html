@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Time Clock Sign</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9e8e4; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1d1d1f; }
+  .bar { max-width: 8.5in; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .bar button, .note button { font-size: 16px; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 8px; color: #fff; background: var(--brand, #8b191b); cursor: pointer; }
+  .bar span { flex: 1 1 260px; font-size: 14px; color: #55555a; }
+  .bar a { font-size: 15px; font-weight: 700; color: var(--brand, #8b191b); }
+  .off { display: none !important; }
+  .note { max-width: 5in; margin: 0.6in auto; padding: 18px; border: 2px solid #c9c8c2; border-radius: 8px; background: #fff; color: #1d1d1f; font-weight: 700; font-size: 18px; text-align: center; }
+  .note.bad { border: 2px dashed #b42318; color: #8a1c13; }
+  .note button { display: block; margin: 14px auto 0; }
+  .sheet { width: 8.5in; max-width: 100%; min-height: 11in; margin: 0 auto 24px; background: #fff; padding: 0.5in; text-align: center; border-top: 0.35in solid var(--brand, #8b191b); }
+  .logo { max-height: 0.9in; max-width: 4in; margin: 0 auto 6px; display: none; }
+  .company { font-size: 44px; font-weight: 800; color: var(--brand, #8b191b); letter-spacing: 0.5px; }
+  .division { font-size: 18px; color: #55555a; margin-top: 2px; }
+  .title { font-size: 34px; font-weight: 800; margin: 0.28in 0 0.06in; text-transform: uppercase; letter-spacing: 2px; }
+  .jobname { font-size: 28px; font-weight: 700; overflow-wrap: anywhere; }
+  .qr { width: 4.6in; height: 4.6in; max-width: 100%; margin: 0.25in auto 0.2in; display: block; }
+  .missing { margin: 0.6in auto; max-width: 5in; padding: 18px; border: 2px dashed #b42318; color: #8a1c13; font-weight: 700; font-size: 18px; }
+  .steps { display: flex; gap: 0.3in; text-align: left; margin: 0 auto; max-width: 7in; }
+  .steps div { flex: 1; }
+  .steps h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--brand, #8b191b); margin: 0 0 6px; }
+  .steps ol { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.4; }
+  .foot { margin-top: 0.28in; font-size: 14px; color: #55555a; }
+  @page { size: letter portrait; margin: 0; }
+  @media print {
+    html, body { background: #fff; }
+    .bar, .note { display: none !important; }
+    .sheet { margin: 0; width: 8.5in; min-height: 0; height: 10.9in; overflow: hidden; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div id="bar" class="bar off">
+  <span id="hint"></span>
+  <a id="open" class="off"></a>
+  <button type="button" id="print">Print</button>
+</div>
+<div id="note" class="note off">
+  <div id="note-text"></div>
+  <button type="button" id="retry" class="off"></button>
+</div>
+<div id="sheet" class="sheet off">
+  <img id="logo" class="logo" alt="">
+  <div id="company" class="company"></div>
+  <div id="division" class="division"></div>
+  <div class="title">Time Clock &nbsp;/&nbsp; Registro de horas</div>
+  <div id="jobname" class="jobname"></div>
+  <img id="qr" class="qr" alt="QR code">
+  <div id="missing" class="missing" style="display:none"></div>
+  <div class="steps">
+    <div>
+      <h2>English</h2>
+      <ol>
+        <li>Open your phone camera and point it at the code.</li>
+        <li>Tap the link that appears.</li>
+        <li>Tap your name, enter your PIN, then tap Clock In.</li>
+        <li>Scan again to start lunch, end lunch or clock out.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Espa&ntilde;ol</h2>
+      <ol>
+        <li>Abra la c&aacute;mara de su tel&eacute;fono y ap&uacute;ntela al c&oacute;digo.</li>
+        <li>Toque el enlace que aparece.</li>
+        <li>Toque su nombre, ingrese su PIN y toque Marcar entrada.</li>
+        <li>Escanee otra vez para el almuerzo o para marcar salida.</li>
+      </ol>
+    </div>
+  </div>
+  <div id="foot" class="foot"></div>
+</div>
+
+<script>var BOOT = /*__BOOT__*/null; var API_URL = "https://script.google.com/macros/s/AKfycbxJgHGaijPwR6mJk1cwDZIjx8n3V8v7hsE6hRzZys01vqjh5SP2DRClxBnBjmPPrAqP/exec";</script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+
+  // Fills in the sign for one job and shows it.
+  function draw(B) {
+    document.documentElement.style.setProperty('--brand', B.color || '#8b191b');
+    $('company').textContent = B.company || '';
+    $('division').textContent = B.division || '';
+    $('jobname').textContent = (B.job && B.job.name) || '';
+    $('foot').textContent = 'Use your own PIN. Do not share it.  /  Use su propio PIN. No lo comparta.';
+    $('hint').textContent = 'Letter size, portrait. Turn on "Background graphics" in the print dialog to keep the color bar.';
+    if (B.logo) {
+      var img = $('logo');
+      img.onload = function () { img.style.display = 'block'; $('company').style.display = 'none'; };
+      img.src = B.logo;
+    }
+    if (B.link) {
+      // For someone who opened the sign on the phone they clock in with.
+      $('open').href = B.link;
+      $('open').textContent = 'Open the time clock / Abrir el reloj';
+      $('open').className = '';
+    }
+    if (B.qr) {
+      $('qr').onerror = function () {
+        $('qr').style.display = 'none';
+        $('missing').style.display = 'block';
+        $('missing').textContent = 'The QR image did not load. Check your connection and reload this page.';
+      };
+      $('qr').src = B.qr;
+    } else {
+      $('qr').style.display = 'none';
+      $('missing').style.display = 'block';
+      $('missing').textContent = 'No Web App URL yet. Paste it into the Settings tab, run Time Clock > Rebuild QR Codes, then open this sign again.';
+    }
+    $('bar').className = 'bar';
+    $('sheet').className = 'sheet';
+  }
+
+  function say(text, bad, retry) {
+    $('note').className = 'note' + (bad ? ' bad' : '') + (text ? '' : ' off');
+    $('note-text').textContent = text || '';
+    $('retry').className = retry ? '' : 'off';
+    $('retry').onclick = retry || null;
+  }
+
+  function param(name) {
+    var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search || '');
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; }
+  }
+
+  // When the sign is hosted on another site it asks the script for its data with a plain web
+  // request and no Google cookies, so the signed-in Google accounts on the device never come into it.
+  function load() {
+    say('Loading... / Cargando...', false, null);
+    var x = new XMLHttpRequest(), finished = false;
+    function fail() {
+      if (finished) return;
+      finished = true;
+      say('Could not connect. Check your signal and try again. / No se pudo conectar. Revise su se\u00f1al e intente de nuevo.', true, load);
+    }
+    x.open('GET', API_URL + '?api=sign&job=' + encodeURIComponent(param('job')) + '&k=' + encodeURIComponent(param('k')), true);
+    x.timeout = 30000;
+    x.onload = function () {
+      if (finished) return;
+      var res = null;
+      try { res = JSON.parse(x.responseText); } catch (e) {}
+      if (!(x.status >= 200 && x.status < 300 && res && typeof res === 'object')) { fail(); return; }
+      finished = true;
+      if (res.ok && res.sign) {
+        say('', false, null);
+        document.title = (res.sign.company || '') + ' Sign - ' + ((res.sign.job && res.sign.job.code) || '');
+        draw(res.sign);
+        return;
+      }
+      say('This sign link is not active. Open the sign again from the QR Codes tab. / Este enlace no est\u00e1 activo. Pida uno nuevo a su supervisor.', true, null);
+    };
+    x.onerror = fail; x.ontimeout = fail; x.onabort = fail;
+    x.send(null);
+  }
+
+  $('print').onclick = function () { window.print(); };
+  $('retry').textContent = 'Try again / Intentar de nuevo';
+  if (BOOT) draw(BOOT); else load();
+})();
+</script>
+</body>
+</html>

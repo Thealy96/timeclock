@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Time Clock</title>
+<script>if (/[?&]poster=1(&|$)/.test(window.location.search)) { window.TC_GONE = true; window.location.replace('sign.html' + window.location.search); }</script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -581,6 +582,8 @@
     });
   }
 
+  // A hosted address with poster=1 is the printable sign: the page is already on its way there.
+  if (hosted && window.TC_GONE) return;
   if (hosted) loadBoot(); else start();
 })();
 </script>
